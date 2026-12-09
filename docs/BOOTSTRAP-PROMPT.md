@@ -12,7 +12,9 @@ order and verify each one before moving on. Ask me for anything missing instead 
 guessing.
 
 1. BOOTSTRAP THE PLATFORM FILES
-   - Clone the public reference repo:
+   - If you are already inside a clone of the reference repo (or the platform files are
+     present in the working tree), copy from there instead of cloning.
+   - Otherwise clone the public reference repo:
      `git clone --depth 1 https://github.com/ranjanjyoti152/Super-claude.git /tmp/super-claude`
    - Copy into this project: `.claude/skills/` (every skill), `.claude/commands/`,
      `tools/`, `Makefile`, `.githooks/`, `.editorconfig`, `.gitignore`, `docs/`, and

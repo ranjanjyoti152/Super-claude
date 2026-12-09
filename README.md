@@ -152,6 +152,26 @@ make shots          # screenshots into shots/ (gitignored)
 make check          # lint + shots — the ritual after every edit
 ```
 
+## Apply this setup to any project
+
+[`docs/BOOTSTRAP-PROMPT.md`](docs/BOOTSTRAP-PROMPT.md) is one copy-paste prompt that
+recreates this whole platform in any Claude Code project:
+
+1. It bootstraps the platform files — cloning this repo (skills, commands, tools,
+   Makefile, hooks, docs) or, without network, installing the 27 skills from their
+   source repos.
+2. It lays the git foundation: repo init, your commit identity (it asks, never guesses),
+   and the pre-commit lint gate — tested both directions.
+3. It applies the design system and the forbidden-tells list, grounding every choice in
+   the target product's own world before a line is written.
+4. It runs the verification ritual (`make lint`, screenshots actually looked at) and
+   writes the project-journal README.
+5. It asks before enabling the security plugin or pushing anywhere.
+
+To use: open any project in Claude Code and paste the prompt — or, from a clone of this
+repo, say "follow `docs/BOOTSTRAP-PROMPT.md`". The session finishes by reporting what it
+installed, what it verified, and what it waived, with reasons.
+
 ## Notes
 
 - **Qwen 4 is fictional.** Product claims, benchmarks, prices, and quotes are plausible
