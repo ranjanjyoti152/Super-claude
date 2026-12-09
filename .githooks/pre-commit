@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Anti-slop + validity gate on every commit.
+set -euo pipefail
+python3 tools/lint.py index.html

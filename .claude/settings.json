@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(make:*)",
+      "Bash(python3 tools/lint.py:*)",
+      "Bash(bash tools/screenshot.sh:*)",
+      "Bash(bash tools/serve.sh:*)"
+    ]
+  },
+  "enabledPlugins": {
+    "security-guidance@claude-plugins-official": true
+  }
+}

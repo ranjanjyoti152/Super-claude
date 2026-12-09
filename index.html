@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F6F5F1">
+<title>Qwen 4 — reads your whole repository, finishes the job</title>
+<meta name="description" content="Qwen 4 is a frontier model for reasoning, code, and agents with a 1,048,576-token context window. Free tier: 1M tokens a month.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   Tokens — every color, font, and size the page uses
+   World: a printed model card. Paper, ink, hairlines, cobalt.
+   ============================================================ */
+:root {
+  color-scheme: light;
+
+  --paper: #F6F5F1;
+  --surface: #FCFBF8;
+  --sunken: #EDEBE3;
+  --ink: #1C1B18;
+  --ink-2: #4F4C44;
+  --ink-3: #757166;
+  --line: #DFDCD2;
+  --line-strong: #C9C5B8;
+  --accent: #2B4AA7;
+  --accent-deep: #21398A;
+  --good: #1E6F4A;
+  --paper-2: #C9C5B9;
+  --rule-on-dark: #45423A;
+  --rule-on-dark-hover: #6B675D;
+  --placeholder-on-dark: #8A867A;
+
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-body: "IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --fs-hero: clamp(2.75rem, 5vw, 4rem);
+  --fs-h2: clamp(1.75rem, 3.2vw, 2.5rem);
+  --fs-quote: clamp(1.4rem, 2.4vw, 2rem);
+  --fs-lead: clamp(1.125rem, 1.6vw, 1.25rem);
+  --fs-body: 1.0625rem;
+  --fs-small: 0.9375rem;
+  --fs-mono: 0.8125rem;
+  --fs-price: clamp(2rem, 3.6vw, 2.75rem);
+
+  --lh-display: 1.05;
+  --lh-h2: 1.15;
+  --lh-lead: 1.55;
+  --lh-body: 1.65;
+
+  --gutter: clamp(20px, 5vw, 48px);
+  --section-y: clamp(72px, 9vw, 112px);
+  --radius-control: 6px;
+  --radius-card: 10px;
+
+  --ease: cubic-bezier(0.2, 0.6, 0.3, 1);
+  --dur-fast: 130ms;
+}
+
+/* ============================================================
+   Base
+   ============================================================ */
+* { box-sizing: border-box; }
+
+html, body { overflow-x: clip; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--fs-body) / var(--lh-body) var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, p, ul, figure, blockquote { margin: 0; }
+ul { padding: 0; list-style: none; }
+
+h1, h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: balance;
+}
+
+a { color: var(--accent); }
+
+::selection { background: var(--accent); color: var(--paper); }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.container {
+  width: min(1160px, 100% - var(--gutter) * 2);
+  margin-inline: auto;
+}
+
+.section { padding-block: var(--section-y); }
+.section.ruled { border-top: 1px solid var(--line); }
+section[id] { scroll-margin-top: 88px; }
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 10px 16px;
+  border-radius: var(--radius-control);
+  font: 500 var(--fs-small) / 1 var(--font-body);
+  text-decoration: none;
+}
+.skip-link:focus { left: 16px; top: 12px; }
+
+/* ============================================================
+   Buttons, links
+   ============================================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 500 var(--fs-small) / 1 var(--font-body);
+  padding: 13px 22px;
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease),
+              border-color var(--dur-fast) var(--ease),
+              color var(--dur-fast) var(--ease);
+}
+.btn:active { transform: scale(0.98); }
+
+.btn-solid { background: var(--ink); color: var(--paper); }
+.btn-solid:hover { background: var(--accent); }
+
+.btn-line { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+.btn-line:hover { border-color: var(--ink); }
+
+.btn-invert { background: var(--paper); color: var(--ink); }
+.btn-invert:hover { background: var(--surface); }
+
+.text-link {
+  color: var(--accent);
+  font: 500 var(--fs-small) / 1 var(--font-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  transition: color var(--dur-fast) var(--ease);
+}
+.text-link:hover { color: var(--accent-deep); }
+
+/* ============================================================
+   Header / nav
+   ============================================================ */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  height: 64px;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 1.0625rem / 1 var(--font-body);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin-left: auto;
+}
+
+.nav-links a:not(.btn):not(.text-link) {
+  color: var(--ink-2);
+  font: 400 var(--fs-small) / 1 var(--font-body);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease);
+}
+.nav-links a:not(.btn):not(.text-link):hover { color: var(--ink); }
+
+.nav-signin { color: var(--ink-2); }
+.nav-signin:hover { color: var(--ink); }
+
+.nav-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.nav-toggle:hover { border-color: var(--ink); }
+
+/* ============================================================
+   Hero — asymmetric split: headline left, live transcript right
+   ============================================================ */
+.hero { padding-block: clamp(56px, 8vw, 96px) clamp(64px, 8vw, 104px); }
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: clamp(40px, 6vw, 80px);
+  align-items: center;
+}
+
+.hero h1 {
+  font-size: var(--fs-hero);
+  line-height: var(--lh-display);
+  letter-spacing: -0.02em;
+  margin-bottom: 24px;
+}
+
+.hero-lead {
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  color: var(--ink-2);
+  max-width: 46ch;
+  text-wrap: pretty;
+  margin-bottom: 32px;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.hero-note {
+  margin-top: 24px;
+  font: 400 var(--fs-small) / 1.5 var(--font-body);
+  color: var(--ink-3);
+}
+.hero-note .spec {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+/* transcript card — the signature moment */
+.transcript {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  min-width: 0;
+}
+
+.transcript-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+  font: 400 0.75rem / 1 var(--font-mono);
+  color: var(--ink-3);
+}
+
+.transcript-body {
+  padding: 20px;
+  font: 400 var(--fs-mono) / 1.75 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.t-line { min-height: 1.75em; }
+.t-you { color: var(--ink); font-weight: 500; }
+.t-model { color: var(--ink-2); }
+.t-cont { padding-left: 8ch; color: var(--ink-2); }
+.t-code { background: var(--sunken); color: var(--ink); padding-inline: 12px; margin-inline: -12px; border-radius: 4px; }
+.t-ok { color: var(--good); }
+
+.caret {
+  display: inline-block;
+  width: 7px;
+  height: 1.05em;
+  background: var(--accent);
+  vertical-align: -0.15em;
+  margin-left: 2px;
+}
+
+/* ============================================================
+   Section headers (no eyebrows, left-aligned)
+   ============================================================ */
+.section-head { max-width: 58ch; margin-bottom: clamp(40px, 5vw, 56px); }
+
+.section-head h2 {
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  letter-spacing: -0.015em;
+}
+
+.section-head p {
+  margin-top: 16px;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* ============================================================
+   Capabilities — sticky title column + spec-sheet rows
+   ============================================================ */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: start;
+}
+
+.split-sticky { position: sticky; top: 96px; }
+
+.spec-list { border-bottom: 1px solid var(--line); }
+
+.spec-row {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 24px;
+  padding-block: 26px;
+  border-top: 1px solid var(--line);
+}
+
+.spec-row h3 {
+  font: 600 1rem / 1.4 var(--font-body);
+  color: var(--ink);
+}
+
+.spec-row p {
+  color: var(--ink-2);
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+
+.spec-row .spec {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95em;
+  color: var(--ink);
+}
+
+/* ============================================================
+   Benchmarks — a real printed table
+   ============================================================ */
+.bench-table { width: 100%; border-collapse: collapse; }
+
+.bench-table caption {
+  position: absolute;
+  left: -9999px;
+}
+
+.bench-table th {
+  text-align: left;
+  font: 500 var(--fs-small) / 1.4 var(--font-body);
+  color: var(--ink-3);
+  padding: 0 24px 12px 0;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.bench-table th.num-col, .bench-table td.num-col { text-align: right; padding-right: 0; }
+
+.bench-table td {
+  padding: 18px 24px 18px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+}
+
+.bench-table td.name { color: var(--ink); font-weight: 500; }
+
+.bench-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.bench-bar {
+  width: clamp(72px, 10vw, 144px);
+  height: 4px;
+  background: var(--sunken);
+}
+.bench-bar span {
+  display: block;
+  height: 100%;
+  width: var(--w);
+  background: var(--accent);
+}
+
+.bench-val {
+  font: 500 var(--fs-mono) / 1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  min-width: 5ch;
+  text-align: right;
+}
+
+.bench-prev {
+  font: 400 var(--fs-mono) / 1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
+.bench-note {
+  margin-top: 20px;
+  font: 400 var(--fs-small) / 1.5 var(--font-body);
+  color: var(--ink-3);
+}
+
+/* ============================================================
+   Pricing — a ledger, not cards
+   ============================================================ */
+.plans {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+}
+
+.plan {
+  padding: 32px;
+  border-top: 1px solid var(--line-strong);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.plan + .plan { border-left: 1px solid var(--line); }
+
+.plan-featured { border-top: 2px solid var(--ink); }
+
+.plan-name { font: 600 1rem / 1.4 var(--font-body); }
+
+.plan-note {
+  margin-top: 4px;
+  font: 400 var(--fs-small) / 1.4 var(--font-body);
+  color: var(--accent);
+}
+
+.plan-price {
+  margin-top: 20px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-price);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-period {
+  margin-top: 8px;
+  font: 400 var(--fs-mono) / 1 var(--font-mono);
+  color: var(--ink-3);
+}
+
+.plan-list { margin-top: 24px; flex: 1; }
+
+.plan-list li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding-block: 7px;
+  font: 400 var(--fs-small) / 1.5 var(--font-body);
+  color: var(--ink-2);
+}
+
+.plan-list li::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  transform: translateY(-1px);
+}
+
+.plan .btn { margin-top: 28px; width: 100%; }
+
+.pricing-note {
+  margin-top: 24px;
+  font: 400 var(--fs-mono) / 1.6 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
+/* ============================================================
+   Quotes — two, different sizes, no avatars
+   ============================================================ */
+.quotes {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: clamp(40px, 6vw, 88px);
+  align-items: start;
+}
+
+.quote-main p {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--fs-quote);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+
+.quote-side {
+  border-top: 1px solid var(--line-strong);
+  padding-top: 24px;
+}
+.quote-side p { color: var(--ink-2); text-wrap: pretty; }
+
+.quote-by {
+  margin-top: 20px;
+  font: 400 var(--fs-small) / 1.5 var(--font-body);
+  color: var(--ink-3);
+}
+.quote-by strong { font-weight: 600; color: var(--ink); }
+
+/* ============================================================
+   FAQ — hairline disclosures
+   ============================================================ */
+.faq-list { border-bottom: 1px solid var(--line); }
+
+.faq-item { border-top: 1px solid var(--line); }
+
+.faq-item summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 24px;
+  padding-block: 22px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.125rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+
+.faq-item summary::after {
+  content: "+";
+  flex: none;
+  font: 400 1.25rem / 1 var(--font-mono);
+  color: var(--accent);
+  transition: color var(--dur-fast) var(--ease);
+}
+.faq-item[open] summary::after { content: "\2212"; }
+
+.faq-item .faq-a {
+  padding: 0 48px 24px 0;
+  color: var(--ink-2);
+  max-width: 68ch;
+  text-wrap: pretty;
+}
+
+/* ============================================================
+   CTA band — inverted ink, asymmetric
+   ============================================================ */
+.band {
+  background: var(--ink);
+  color: var(--paper);
+  padding-block: clamp(64px, 8vw, 96px);
+}
+
+.band :focus-visible { outline-color: var(--paper); }
+
+.band-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: center;
+}
+
+.band h2 {
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  letter-spacing: -0.015em;
+  color: var(--paper);
+}
+
+.band-note {
+  margin-top: 16px;
+  color: var(--paper-2);
+  max-width: 44ch;
+  text-wrap: pretty;
+}
+
+.signup { display: flex; gap: 12px; flex-wrap: wrap; }
+
+.signup label { position: absolute; left: -9999px; }
+
+.signup input {
+  flex: 1 1 220px;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--rule-on-dark);
+  border-radius: 0;
+  color: var(--paper);
+  font: 400 1rem / 1.4 var(--font-body);
+  padding: 12px 4px;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.signup input::placeholder { color: var(--placeholder-on-dark); }
+.signup input:hover { border-bottom-color: var(--rule-on-dark-hover); }
+.signup input:focus { outline: none; border-bottom-color: var(--paper); }
+.signup input:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+
+.signup-done {
+  font: 400 var(--fs-body) / 1.6 var(--font-body);
+  color: var(--paper);
+}
+.signup-done .spec {
+  font-family: var(--font-mono);
+  color: var(--paper-2);
+}
+
+/* ============================================================
+   Footer
+   ============================================================ */
+.site-footer { padding-block: 56px 32px; }
+
+.foot-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 32px;
+}
+
+.foot-brand p {
+  margin-top: 16px;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  max-width: 30ch;
+  text-wrap: pretty;
+}
+
+.foot-col h3 {
+  font: 600 0.875rem / 1.4 var(--font-body);
+  margin-bottom: 12px;
+}
+
+.foot-col a {
+  display: block;
+  padding-block: 5px;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease);
+}
+.foot-col a:hover { color: var(--ink); }
+
+.foot-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 48px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  font: 400 var(--fs-small) / 1.5 var(--font-body);
+  color: var(--ink-3);
+}
+
+.foot-legal { display: flex; gap: 20px; }
+.foot-legal a { color: var(--ink-3); text-decoration: none; transition: color var(--dur-fast) var(--ease); }
+.foot-legal a:hover { color: var(--ink); }
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width: 980px) {
+  .hero-grid, .split, .quotes, .band-grid { grid-template-columns: minmax(0, 1fr); }
+  .split-sticky { position: static; }
+  .plans { grid-template-columns: minmax(0, 1fr); }
+  .plan + .plan { border-left: none; }
+  .foot-grid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 760px) {
+  .nav-links {
+    position: absolute;
+    top: 64px;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+    padding: 16px var(--gutter) 20px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px);
+    transition: opacity 160ms var(--ease), transform 160ms var(--ease), visibility 160ms;
+  }
+  .nav-links.open { opacity: 1; visibility: visible; transform: none; }
+  .nav-links a { padding-block: 10px; width: 100%; }
+  .nav-links .btn { margin-top: 8px; width: 100%; }
+  .nav-toggle { display: inline-flex; }
+  .nav-signin { display: none; }
+
+  .spec-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .bench-measure { display: none; }
+  .foot-grid { grid-template-columns: 1fr; }
+  .transcript-body { padding: 16px; font-size: 0.75rem; }
+  .t-cont { padding-left: 7ch; }
+}
+
+/* ============================================================
+   Reduced motion — everything lands instantly
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+  .btn:active { transform: none; }
+}
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <nav class="nav container" aria-label="Main">
+    <a class="wordmark" href="#top" aria-label="Qwen 4 home">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+        <rect width="18" height="18" rx="4" fill="var(--ink)"/>
+        <rect x="5" y="5" width="8" height="8" rx="1" fill="var(--accent)"/>
+      </svg>
+      Qwen 4
+    </a>
+    <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M3 6.5h14M3 13.5h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <div class="nav-links" id="nav-links">
+      <a href="#capabilities">Capabilities</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <a class="text-link nav-signin" href="#">Sign in</a>
+      <a class="btn btn-solid" href="#signup">Get an API key</a>
+    </div>
+  </nav>
+</header>
+
+<main id="main">
+
+<!-- ================= HERO ================= -->
+<section class="hero" id="top">
+  <div class="container hero-grid">
+    <div>
+      <h1>One million tokens. Zero lost threads.</h1>
+      <p class="hero-lead">Reads your whole repository, keeps the thread, and finishes the job.</p>
+      <div class="hero-actions">
+        <a class="btn btn-solid" href="#signup">Get an API key</a>
+        <a class="text-link" href="#">Read the docs</a>
+      </div>
+      <p class="hero-note">Free tier: <span class="spec">1M tokens</span> a month. No card required.</p>
+    </div>
+
+    <div class="transcript" id="transcript" role="img" aria-label="Example transcript: a developer asks Qwen 4 to make billing charges idempotent. Qwen 4 reads 214 files, plans the change, writes code, and reports 41 tests passing in 6.2 seconds.">
+      <div class="transcript-head">
+        <span>transcript</span>
+        <span>qwen-4-max</span>
+      </div>
+      <div class="transcript-body" aria-hidden="true"><div class="t-line t-you">you: make billing charges idempotent, then prove it</div>
+<div class="t-line t-model">qwen-4: reading src/billing (214 files, 38k tokens)</div>
+<div class="t-line t-cont">plan: wrap charge(), dedupe key, 14 tests</div>
+<div class="t-line t-cont t-code">@idempotent(key=invoice.id)</div>
+<div class="t-line t-cont t-code">def charge(invoice): …</div>
+<div class="t-line t-cont t-ok">41 passed in 6.2s. Dry-run clean, no regressions.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CAPABILITIES ================= -->
+<section class="section ruled" id="capabilities" aria-labelledby="capabilities-h">
+  <div class="container split">
+    <div class="split-sticky section-head">
+      <h2 id="capabilities-h">Capabilities</h2>
+      <p>What the model does, described the way engineers ask about it.</p>
+    </div>
+    <div class="spec-list">
+      <div class="spec-row">
+        <h3>Reasoning</h3>
+        <p>Extended thinking you can steer. Qwen 4 breaks multi-step work into a plan, checks its own output, and revises before it answers. Math, logic, and multi-file code included.</p>
+      </div>
+      <div class="spec-row">
+        <h3>Context</h3>
+        <p>A <span class="spec">1,048,576</span>-token window with full recall. Entire monorepos, years of tickets, hours of video, referenced exactly at any depth.</p>
+      </div>
+      <div class="spec-row">
+        <h3>Tools and agents</h3>
+        <p>Function calling, shell, and browser control, trained end to end. Give it the goal. It sequences the steps, recovers from failures, and reports what changed.</p>
+      </div>
+      <div class="spec-row">
+        <h3>Multimodal</h3>
+        <p>Reads charts, screenshots, scanned PDFs, and UI mockups, then answers in text, code, or annotated images.</p>
+      </div>
+      <div class="spec-row">
+        <h3>Speed</h3>
+        <p>Sparse mixture-of-experts serving: first token in under <span class="spec">90 ms</span> at p50, streaming at roughly <span class="spec">140 tokens/s</span>, priced near a small model.</p>
+      </div>
+      <div class="spec-row">
+        <h3>Privacy</h3>
+        <p>Zero-retention endpoints, SOC 2 Type II, and weights you can run in your own VPC. Your traffic never trains the model.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= BENCHMARKS ================= -->
+<section class="section" id="benchmarks" aria-labelledby="benchmarks-h">
+  <div class="container">
+    <div class="section-head">
+      <h2 id="benchmarks-h">Benchmarks</h2>
+      <p>Scores from the December 2026 eval suite, against the previous generation.</p>
+    </div>
+    <table class="bench-table">
+      <caption>Qwen 4 versus the previous generation on five benchmarks</caption>
+      <thead>
+        <tr>
+          <th scope="col">Benchmark</th>
+          <th scope="col" class="bench-measure">What it measures</th>
+          <th scope="col" class="num-col">Qwen 4</th>
+          <th scope="col" class="num-col">Previous gen</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="name">MMLU-Pro</td>
+          <td class="bench-measure">Graduate-level reasoning</td>
+          <td class="num-col"><span class="bench-score"><span class="bench-bar"><span style="--w: 87.6%"></span></span><span class="bench-val">87.6</span></span></td>
+          <td class="num-col"><span class="bench-prev">80.3</span></td>
+        </tr>
+        <tr>
+          <td class="name">SWE-bench Verified</td>
+          <td class="bench-measure">Real GitHub issue fixes</td>
+          <td class="num-col"><span class="bench-score"><span class="bench-bar"><span style="--w: 71.4%"></span></span><span class="bench-val">71.4</span></span></td>
+          <td class="num-col"><span class="bench-prev">58.9</span></td>
+        </tr>
+        <tr>
+          <td class="name">HumanEval</td>
+          <td class="bench-measure">Code generation, pass@1</td>
+          <td class="num-col"><span class="bench-score"><span class="bench-bar"><span style="--w: 92.1%"></span></span><span class="bench-val">92.1</span></span></td>
+          <td class="num-col"><span class="bench-prev">86.5</span></td>
+        </tr>
+        <tr>
+          <td class="name">Global-MMLU</td>
+          <td class="bench-measure">Reasoning across 63 languages</td>
+          <td class="num-col"><span class="bench-score"><span class="bench-bar"><span style="--w: 84.9%"></span></span><span class="bench-val">84.9</span></span></td>
+          <td class="num-col"><span class="bench-prev">76.2</span></td>
+        </tr>
+        <tr>
+          <td class="name">1M-token recall</td>
+          <td class="bench-measure">Multi-hop lookup at depth</td>
+          <td class="num-col"><span class="bench-score"><span class="bench-bar"><span style="--w: 99.2%"></span></span><span class="bench-val">99.2</span></span></td>
+          <td class="num-col"><span class="bench-prev">94.7</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="bench-note">Internal eval suite, December 2026. Prompts, seeds, and full methodology ship with the model card.</p>
+  </div>
+</section>
+
+<!-- ================= PRICING ================= -->
+<section class="section ruled" id="pricing" aria-labelledby="pricing-h">
+  <div class="container">
+    <div class="section-head">
+      <h2 id="pricing-h">Pricing</h2>
+      <p>Every plan includes the full API: reasoning, context, tools, and vision.</p>
+    </div>
+    <div class="plans">
+      <div class="plan">
+        <div class="plan-name">Free</div>
+        <div class="plan-price">$0</div>
+        <div class="plan-period">forever</div>
+        <ul class="plan-list">
+          <li>1M tokens a month</li>
+          <li>All core capabilities</li>
+          <li>Community support</li>
+          <li>Rate limited</li>
+        </ul>
+        <a class="btn btn-line" href="#signup">Create an account</a>
+      </div>
+      <div class="plan plan-featured">
+        <div class="plan-name">Pro</div>
+        <div class="plan-note">Most teams start here</div>
+        <div class="plan-price">$20</div>
+        <div class="plan-period">per month</div>
+        <ul class="plan-list">
+          <li>50M tokens a month</li>
+          <li>Priority inference</li>
+          <li>Agent tool use</li>
+          <li>Higher rate limits</li>
+          <li>Email support</li>
+        </ul>
+        <a class="btn btn-solid" href="#signup">Start free trial</a>
+      </div>
+      <div class="plan">
+        <div class="plan-name">Enterprise</div>
+        <div class="plan-price">Custom</div>
+        <div class="plan-period">annual billing</div>
+        <ul class="plan-list">
+          <li>Unlimited tokens</li>
+          <li>Dedicated capacity</li>
+          <li>Self-hosting in your VPC</li>
+          <li>SSO and audit logs</li>
+          <li>24/7 support with SLA</li>
+        </ul>
+        <a class="btn btn-line" href="#">Contact sales</a>
+      </div>
+    </div>
+    <p class="pricing-note">Overage on paid plans: $0.40 per 1M input tokens, $1.20 per 1M output tokens.</p>
+  </div>
+</section>
+
+<!-- ================= QUOTES ================= -->
+<section class="section ruled" aria-label="What engineers say">
+  <div class="container quotes">
+    <figure class="quote-main">
+      <blockquote>
+        <p>We replaced our whole agent stack with Qwen 4. Tool calling went from a coin flip to boring, which is the highest compliment I have for infrastructure.</p>
+      </blockquote>
+      <figcaption class="quote-by"><strong>Priya Menon</strong>, Staff Engineer, Orbit Labs</figcaption>
+    </figure>
+    <figure class="quote-side">
+      <blockquote>
+        <p>It reads the repository the way a new hire reads it after a month, except it never forgets ticket 4,023.</p>
+      </blockquote>
+      <figcaption class="quote-by"><strong>Daniel Kim</strong>, CTO, Hexal</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section class="section" id="faq" aria-labelledby="faq-h">
+  <div class="container">
+    <div class="section-head">
+      <h2 id="faq-h">FAQ</h2>
+    </div>
+    <div class="faq-list">
+      <details class="faq-item">
+        <summary>What actually changed in Qwen 4?</summary>
+        <p class="faq-a">A sparse mixture-of-experts backbone, a context window that grew to 1,048,576 tokens with full recall, and tool use trained end to end instead of fine-tuned on top. The result is frontier-level reasoning at the serving cost of a much smaller model.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Can I use the output commercially?</summary>
+        <p class="faq-a">Yes. Code and text generated through the API are yours to use and ship, with no attribution required. Open-weight checkpoints are released under a permissive license.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Is my data used to train the model?</summary>
+        <p class="faq-a">Never. API traffic is zero-retention by default, and Enterprise customers can run Qwen 4 inside their own VPC or on-prem. Your data does not enter any training corpus.</p>
+      </details>
+      <details class="faq-item">
+        <summary>What are the rate limits and latency?</summary>
+        <p class="faq-a">The free tier allows 60 requests per minute. Pro gets priority inference, and p50 time to first token is under 90 ms on standard prompts, streaming at roughly 140 tokens per second.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Do you offer student or research pricing?</summary>
+        <p class="faq-a">Yes. Verified students and academic researchers get the Pro tier free for the duration of their work. Sign up with your institutional email and the upgrade is automatic.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CTA BAND ================= -->
+<section class="band" id="signup" aria-labelledby="signup-h">
+  <div class="container band-grid">
+    <div>
+      <h2 id="signup-h">Your first million tokens are free.</h2>
+      <p class="band-note">No card required. Free-tier tokens reset every month, on every account.</p>
+    </div>
+    <div>
+      <form class="signup" id="signup-form">
+        <label for="signup-email">Email address</label>
+        <input id="signup-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" spellcheck="false" required>
+        <button class="btn btn-invert" type="submit">Create free account</button>
+      </form>
+      <p class="signup-done" id="signup-done" role="status" aria-live="polite" hidden>Account created. Your key is on its way to your inbox.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="wordmark" href="#top" aria-label="Qwen 4 home">
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+            <rect width="18" height="18" rx="4" fill="var(--ink)"/>
+            <rect x="5" y="5" width="8" height="8" rx="1" fill="var(--accent)"/>
+          </svg>
+          Qwen 4
+        </a>
+        <p>A frontier model for reasoning, code, and agents.</p>
+      </div>
+      <div class="foot-col">
+        <h3>Product</h3>
+        <a href="#capabilities">Capabilities</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#">Changelog</a>
+      </div>
+      <div class="foot-col">
+        <h3>Developers</h3>
+        <a href="#">Documentation</a>
+        <a href="#">API reference</a>
+        <a href="#">Model card</a>
+        <a href="#">Playground</a>
+      </div>
+      <div class="foot-col">
+        <h3>Company</h3>
+        <a href="#">About</a>
+        <a href="#">Blog</a>
+        <a href="#">Careers</a>
+        <a href="#">Contact</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 Qwen Labs</span>
+      <span class="foot-legal">
+        <a href="#">Privacy</a>
+        <a href="#">Terms</a>
+        <a href="#">Security</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ----- mobile nav ----- */
+  var toggle = document.getElementById("nav-toggle");
+  var links = document.getElementById("nav-links");
+
+  function setMenu(open) {
+    links.classList.toggle("open", open);
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  toggle.addEventListener("click", function () {
+    setMenu(!links.classList.contains("open"));
+  });
+  links.addEventListener("click", function (e) {
+    if (e.target.closest("a")) setMenu(false);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") setMenu(false);
+  });
+
+  /* ----- hero transcript: one typed pass on load, then still ----- */
+  var card = document.getElementById("transcript");
+  var lines = Array.prototype.slice.call(card.querySelectorAll(".t-line"));
+
+  if (!reduceMotion && lines.length) {
+    var texts = lines.map(function (l) { return l.textContent; });
+    lines.forEach(function (l) {
+      l.textContent = "";
+      l.style.visibility = "hidden";
+    });
+
+    var caret = document.createElement("span");
+    caret.className = "caret";
+    caret.setAttribute("aria-hidden", "true");
+
+    var i = 0;
+    function typeLine() {
+      if (i >= lines.length) { caret.remove(); return; }
+      var line = lines[i];
+      var text = texts[i];
+      var speed = line.classList.contains("t-code") ? 9 : 14;
+      var c = 0;
+      line.style.visibility = "visible";
+      line.appendChild(caret);
+      (function step() {
+        if (c < text.length) {
+          line.insertBefore(document.createTextNode(text.charAt(c)), caret);
+          c += 1;
+          setTimeout(step, speed);
+        } else {
+          i += 1;
+          setTimeout(typeLine, 300);
+        }
+      })();
+    }
+
+    setTimeout(typeLine, 500);
+  }
+
+  /* ----- signup form: the button name is kept through the flow ----- */
+  var form = document.getElementById("signup-form");
+  var done = document.getElementById("signup-done");
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    form.hidden = true;
+    done.hidden = false;
+  });
+})();
+</script>
+</body>
+</html>
